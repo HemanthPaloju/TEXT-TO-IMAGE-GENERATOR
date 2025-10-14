@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neural Image Generator</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: #0f0c29;
+            background: linear-gradient(to right, #0f0c29, #302b63, #24243e);
+            overflow-x: hidden;
+            perspective: 1000px;
+            padding: 20px;
+        }
+
+        .neural-network {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        .neuron {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: rgba(0, 247, 255, 0.8);
+            border-radius: 50%;
+            box-shadow: 0 0 15px rgba(0, 247, 255, 0.8), 0 0 30px rgba(0, 247, 255, 0.6);
+            transform-style: preserve-3d;
+        }
+
+        .connection {
+            position: absolute;
+            height: 2px;
+            background: linear-gradient(to right, rgba(0, 247, 255, 0.3), rgba(148, 0, 211, 0.3));
+            transform-origin: 0 0;
+            transform-style: preserve-3d;
+        }
+
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: rgba(0, 247, 255, 0.7);
+            border-radius: 50%;
+            box-shadow: 0 0 10px rgba(0, 247, 255, 0.7);
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            max-width: 900px;
+            margin: 20px auto;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.2);
+            transform-style: preserve-3d;
+            animation: containerFloat 6s ease-in-out infinite;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(
+                45deg,
+                transparent, 
+                rgba(255, 255, 255, 0.1), 
+                transparent
+            );
+            transform: rotate(45deg);
+            animation: shine 8s linear infinite;
+            z-index: -1;
+        }
+
+        @keyframes containerFloat {
+            0%, 100% { transform: translateY(0) rotateX(0) rotateY(0); }
+            25% { transform: translateY(-10px) rotateX(2deg) rotateY(1deg); }
+            50% { transform: translateY(0) rotateX(0) rotateY(0); }
+            75% { transform: translateY(10px) rotateX(-2deg) rotateY(-1deg); }
+        }
+
+        @keyframes shine {
+            0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transform: translateZ(30px);
+        }
+
+        .logo-icon {
+            width: 60px;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            color: #00f7ff;
+            box-shadow: 0 0 20px rgba(0, 247, 255, 0.5);
+            transform: translateZ(40px);
+            animation: iconGlow 3s infinite alternate;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .logo-icon::before {
+            content: '';
+            position: absolute;
+            top: -10px;
+            left: -10px;
+            right: -10px;
+            bottom: -10px;
+            background: conic-gradient(
+                from 0deg,
+                #00f7ff,
+                #9400d3,
+                #00f7ff
+            );
+            border-radius: 50%;
+            z-index: -1;
+            animation: rotate 4s linear infinite;
+        }
+
+        .logo-icon::after {
+            content: '';
+            position: absolute;
+            inset: 5px;
+            background: rgba(15, 12, 41, 0.9);
+            border-radius: 50%;
+            z-index: -1;
+        }
+
+        .logo-text {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        h1 {
+            color: #fff;
+            font-size: 2.2rem;
+            font-weight: 700;
+            text-shadow: 0 0 10px rgba(0, 247, 255, 0.7);
+            transform: translateZ(30px);
+            margin: 0;
+        }
+
+        .tagline {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.9rem;
+            margin-top: 5px;
+            transform: translateZ(20px);
+        }
+
+        .logout-btn {
+            color: #ff6b6b;
+            text-decoration: none;
+            padding: 12px 25px;
+            background: rgba(255, 107, 107, 0.1);
+            border: 1px solid rgba(255, 107, 107, 0.3);
+            border-radius: 12px;
+            font-weight: 600;
+            transition: all 0.4s ease;
+            transform-style: preserve-3d;
+            transform: translateZ(20px);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .logout-btn:hover {
+            color: #fff;
+            background: rgba(255, 107, 107, 0.3);
+            transform: translateZ(30px) translateY(-5px);
+            box-shadow: 0 10px 20px rgba(255, 107, 107, 0.3);
+        }
+
+        .generator-container {
+            width: 100%;
+            max-width: 900px;
+            margin: 30px auto;
+            padding: 40px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.2);
+            transform-style: preserve-3d;
+            animation: containerFloat 8s ease-in-out infinite;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .generator-container::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(
+                45deg,
+                transparent, 
+                rgba(255, 255, 255, 0.1), 
+                transparent
+            );
+            transform: rotate(45deg);
+            animation: shine 10s linear infinite;
+            z-index: -1;
+        }
+
+        form {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 25px;
+            transform-style: preserve-3d;
+        }
+
+        .input-container {
+            position: relative;
+            width: 100%;
+            transform-style: preserve-3d;
+        }
+
+        .input-container i {
+            position: absolute;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 1.4rem;
+            z-index: 1;
+            transform: translateZ(15px);
+            transition: all 0.3s ease;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 18px 20px 18px 60px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            color: #fff;
+            font-size: 1.1rem;
+            transition: all 0.4s ease;
+            transform-style: preserve-3d;
+            transform: translateZ(10px);
+            backdrop-filter: blur(5px);
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(0, 247, 255, 0.5);
+            box-shadow: 0 0 20px rgba(0, 247, 255, 0.3);
+            transform: translateZ(20px);
+        }
+
+        input[type="text"]:focus + .input-container i {
+            color: #00f7ff;
+            text-shadow: 0 0 10px rgba(0, 247, 255, 0.7);
+        }
+
+        input[type="text"]::placeholder {
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        .generate-btn {
+            padding: 18px 40px;
+            background: linear-gradient(135deg, #00f7ff, #9400d3);
+            border: none;
+            border-radius: 15px;
+            color: #fff;
+            font-size: 1.2rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            transform-style: preserve-3d;
+            transform: translateZ(15px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .generate-btn:hover {
+            transform: translateZ(25px) translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .generate-btn:active {
+            transform: translateZ(15px) translateY(0);
+        }
+
+        .generate-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #9400d3, #00f7ff);
+            z-index: -1;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .generate-btn:hover::before {
+            opacity: 1;
+        }
+
+        .hint-text {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.9rem;
+            margin-top: 10px;
+            transform: translateZ(10px);
+            text-align: center;
+        }
+
+        @keyframes iconGlow {
+            0% { box-shadow: 0 0 20px rgba(0, 247, 255, 0.5); }
+            100% { box-shadow: 0 0 30px rgba(148, 0, 211, 0.7); }
+        }
+
+        @keyframes rotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(0) translateZ(0) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100vh) translateZ(100px) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                gap: 20px;
+                text-align: center;
+            }
+            
+            .logo-container {
+                flex-direction: column;
+            }
+            
+            .logo-text {
+                align-items: center;
+            }
+            
+            h1 {
+                font-size: 1.8rem;
+            }
+            
+            .generator-container {
+                padding: 30px 20px;
+            }
+            
+            input[type="text"] {
+                font-size: 1rem;
+                padding: 15px 15px 15px 50px;
+            }
+            
+            .input-container i {
+                left: 15px;
+                font-size: 1.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Neural Network Background -->
+    <div class="neural-network" id="neuralNetwork"></div>
+    
+    <!-- Particle Effects -->
+    <div class="particles" id="particles"></div>
+
+    <div class="header">
+        <div class="logo-container">
+            <div class="logo-icon">
+                <i class="fas fa-robot"></i>
+            </div>
+            <div class="logo-text">
+                <h1>Text to Image Generator</h1>
+               
+            </div>
+        </div>
+        <a href="/logout" class="logout-btn">
+            <i class="fas fa-sign-out-alt"></i> Logout
+        </a>
+    </div>
+
+    <div class="generator-container">
+        <form method="POST">
+            <div class="input-container">
+                <i class="fas fa-magic"></i>
+                <input type="text" name="prompt" placeholder="Enter a creative prompt (e.g., 'A cat wearing a wizard hat, digital art')" required>
+            </div>
+            <button type="submit" class="generate-btn">
+                <i class="fas fa-bolt"></i> Generate Image
+            </button>
+            <div class="hint-text">Describe your vision in detail for better results</div>
+        </form>
+    </div>
+
+    <script>
+        // Create neural network
+        function createNeuralNetwork() {
+            const neuralNetwork = document.getElementById('neuralNetwork');
+            const neurons = [];
+            const connections = [];
+            
+            // Create neurons
+            for (let i = 0; i < 30; i++) {
+                const neuron = document.createElement('div');
+                neuron.className = 'neuron';
+                
+                // Random position in 3D space
+                const x = Math.random() * 100;
+                const y = Math.random() * 100;
+                const z = Math.random() * 500 - 250;
+                
+                neuron.style.left = `${x}%`;
+                neuron.style.top = `${y}%`;
+                neuron.style.transform = `translateZ(${z}px)`;
+                
+                neurons.push({ element: neuron, x, y, z });
+                neuralNetwork.appendChild(neuron);
+            }
+            
+            // Create connections
+            for (let i = 0; i < neurons.length; i++) {
+                for (let j = i + 1; j < neurons.length; j++) {
+                    if (Math.random() > 0.7) {
+                        const connection = document.createElement('div');
+                        connection.className = 'connection';
+                        
+                        const dx = neurons[j].x - neurons[i].x;
+                        const dy = neurons[j].y - neurons[i].y;
+                        const distance = Math.sqrt(dx * dx + dy * dy);
+                        
+                        if (distance < 40) {
+                            connection.style.width = `${distance}%`;
+                            connection.style.left = `${neurons[i].x}%`;
+                            connection.style.top = `${neurons[i].y}%`;
+                            
+                            const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+                            connection.style.transform = `rotate(${angle}deg) translateZ(${(neurons[i].z + neurons[j].z) / 2}px)`;
+                            
+                            connections.push(connection);
+                            neuralNetwork.appendChild(connection);
+                        }
+                    }
+                }
+            }
+            
+            // Animate neural network
+            function animateNeuralNetwork() {
+                neurons.forEach(neuron => {
+                    // Subtle floating animation
+                    const floatX = Math.sin(Date.now() * 0.001 + neuron.x) * 0.5;
+                    const floatY = Math.cos(Date.now() * 0.001 + neuron.y) * 0.5;
+                    
+                    neuron.element.style.transform = `translate(${floatX}%, ${floatY}%) translateZ(${neuron.z}px)`;
+                });
+                
+                connections.forEach(connection => {
+                    // Pulsing effect for connections
+                    const pulse = Math.sin(Date.now() * 0.003) * 0.2 + 0.8;
+                    connection.style.opacity = pulse.toString();
+                });
+                
+                requestAnimationFrame(animateNeuralNetwork);
+            }
+            
+            animateNeuralNetwork();
+        }
+        
+        // Create particle effects
+        function createParticles() {
+            const particlesContainer = document.getElementById('particles');
+            
+            for (let i = 0; i < 60; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                
+                // Random position
+                const x = Math.random() * 100;
+                const y = Math.random() * 100;
+                const z = Math.random() * 500 - 250;
+                
+                particle.style.left = `${x}%`;
+                particle.style.top = `${y}%`;
+                particle.style.transform = `translateZ(${z}px)`;
+                
+                // Random size and animation
+                const size = Math.random() * 3 + 1;
+                particle.style.width = `${size}px`;
+                particle.style.height = `${size}px`;
+                
+                // Animation
+                const duration = Math.random() * 10 + 10;
+                particle.style.animation = `float ${duration}s linear infinite`;
+                
+                particlesContainer.appendChild(particle);
+            }
+        }
+        
+        // Initialize effects
+        document.addEventListener('DOMContentLoaded', () => {
+            createNeuralNetwork();
+            createParticles();
+            
+            // Add interactive 3D effect on mouse move
+            document.addEventListener('mousemove', (e) => {
+                const header = document.querySelector('.header');
+                const generator = document.querySelector('.generator-container');
+                
+                const xAxis = (window.innerWidth / 2 - e.pageX) / 25;
+                const yAxis = (window.innerHeight / 2 - e.pageY) / 25;
+                
+                header.style.transform = `rotateY(${xAxis}deg) rotateX(${yAxis}deg) translateZ(20px)`;
+                generator.style.transform = `rotateY(${xAxis}deg) rotateX(${yAxis}deg) translateZ(20px)`;
+            });
+            
+            // Reset transform when mouse leaves the containers
+            document.querySelector('.header').addEventListener('mouseleave', function() {
+                this.style.transform = 'rotateY(0deg) rotateX(0deg) translateZ(20px)';
+            });
+            
+            document.querySelector('.generator-container').addEventListener('mouseleave', function() {
+                this.style.transform = 'rotateY(0deg) rotateX(0deg) translateZ(20px)';
+            });
+            
+            // Add focus effects to form input
+            const input = document.querySelector('input[type="text"]');
+            input.addEventListener('focus', function() {
+                this.parentElement.style.transform = 'translateZ(25px)';
+            });
+            
+            input.addEventListener('blur', function() {
+                this.parentElement.style.transform = 'translateZ(20px)';
+            });
+        });
+    </script>
+</body>
+</html>

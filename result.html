@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Result</title>
+  <style>
+    body { font-family: sans-serif; text-align: center; margin-top: 30px; background-color: #eef2ff; color: #1f2937; }
+    h1 { color: #3b82f6; }
+    .image-container { margin: 20px auto; padding: 20px; background-color: #fff; border-radius: 12px; box-shadow: 0 8px 16px rgba(0,0,0,0.1); display: inline-block; }
+    img { border-radius: 8px; max-width: 100%; height: auto; border: 4px solid #a5b4fc; }
+    p { font-size: 1.1em; margin-bottom: 20px; }
+    b { color: #4b5563; }
+    a { background-color: #10b981; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-size: 16px; transition: background-color 0.3s; display: inline-block; margin-top: 20px; }
+    a:hover { background-color: #059669; }
+  </style>
+</head>
+<body>
+  <h1>Generated Image</h1>
+  <div class="image-container">
+    <p><b>Prompt:</b> {{ prompt }}</p>
+    <img src="{{ image_url }}" alt="Generated Image" width="512">
+  </div>
+  <br>
+  <a href="/">Generate Another</a>
+  <a href="/logout" style="background-color: #f43f5e; margin-left: 10px;">Logout</a>
+</body>
+</html>
